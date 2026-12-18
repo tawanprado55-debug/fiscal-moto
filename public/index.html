@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fiscal Moto</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0F2A2E">
+<style>
+:root{--bg:#EEF1F2;--panel:#fff;--ink:#14181A;--mute:#5B6870;--line:#D5DBDE;--deep:#0F2A2E;--sig:#F2B705;--me:#0F2A2E;--meink:#fff;--warn:#8A5A00}
+@media(prefers-color-scheme:dark){:root{--bg:#0B1416;--panel:#142225;--ink:#E8EEF0;--mute:#93A3A9;--line:#24383C;--deep:#081012;--me:#F2B705;--meink:#14181A;--warn:#F2B705}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.5 Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{background:var(--deep);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--sig)}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header small{display:block;color:#9FB4B9;font-size:12px;font-weight:400}
+header .sp{flex:1}
+header button{background:none;border:1px solid #3A5459;color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.msg{max-width:min(720px,92%);padding:10px 14px;border-radius:14px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bot p{margin:.4em 0}.bot ul{margin:.4em 0;padding-left:1.2em}.bot h3,.bot h4{margin:.8em 0 .3em;font-size:16px}
+.bot .tw{overflow-x:auto;margin:.5em 0}.bot table{border-collapse:collapse;font-size:14px;min-width:100%}
+.bot th,.bot td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}.bot th{background:var(--bg)}
+.bot .fin{margin-top:.8em;padding:8px 10px;border-left:3px solid var(--sig);background:var(--bg);font-size:14px;color:var(--mute)}
+.att{font-size:13px;opacity:.85;margin-bottom:4px}
+.empty{margin:auto;max-width:480px;text-align:left}
+.empty h2{margin:0 0 4px;font-size:22px}.empty p{color:var(--mute);margin:0 0 14px}
+.chips{display:flex;flex-direction:column;gap:8px}
+.chips button{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
+.chips button:first-child{border-color:var(--sig);border-width:2px}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.dots i{animation:none}main{scroll-behavior:auto}}
+footer{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#chip{display:none;font-size:13px;color:var(--mute);padding:0 6px 6px}#chip b{color:var(--ink)}#chip button{border:0;background:none;color:var(--warn);font:inherit;margin-left:6px}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--bg);color:var(--ink)}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;flex:none}
+#send{background:var(--sig);border-color:var(--sig);color:#14181A;font-weight:700}
+button:disabled{opacity:.5}button:focus-visible,textarea:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(420px,92vw)}
+dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}dialog input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}dialog .act button{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}dialog .act .pri{background:var(--sig);border-color:var(--sig);color:#14181A;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Fiscal Moto</h1><small>Apoio fiscal · peças de moto · Sergipe · Simples</small></div>
+  <span class="sp"></span>
+  <button id="new" type="button">Nova análise</button>
+  <button id="cfg" type="button" aria-label="Configurações">⚙</button>
+</header>
+<main id="main" aria-live="polite"></main>
+<footer>
+  <div id="chip"></div>
+  <div class="row">
+    <button class="ib" id="clip" type="button" aria-label="Anexar Cartão CNPJ ou nota">📎</button>
+    <textarea id="t" rows="1" placeholder="Escreva ou anexe o Cartão CNPJ"></textarea>
+    <button class="ib" id="send" type="button" aria-label="Enviar">➤</button>
+  </div>
+  <input id="f" type="file" accept="image/*,application/pdf" hidden>
+</footer>
+<dialog id="dlg">
+  <strong>Configurações</strong>
+  <label for="u">Endereço do servidor (vazio = o mesmo deste app)</label><input id="u" placeholder="https://seu-servidor.com">
+  <label for="k">Chave de acesso do app</label><input id="k" type="password" autocomplete="off">
+  <div class="act"><button id="x" type="button">Cancelar</button><button id="s" class="pri" type="button">Salvar</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),L=localStorage;
+const get=(k,d='')=>{try{return L.getItem(k)??d}catch{return d}},set=(k,v)=>{try{L.setItem(k,v)}catch{}};
+let hist=[],file=null,busy=false;
+try{hist=JSON.parse(get('hist','[]'))}catch{}
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>').replace(/\[ \]/g,'☐').replace(/\[x\]/gi,'☑');
+function md(src){
+  const ls=src.split('\n');let o='',i=0,ul=false;
+  const close=()=>{if(ul){o+='</ul>';ul=false}};
+  while(i<ls.length){const l=ls[i];
+    if(/^\s*\|.+\|\s*$/.test(l)&&/^\s*\|[\s:|-]+\|\s*$/.test(ls[i+1]||'')){close();
+      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>inl(c.trim()));
+      o+='<div class="tw"><table><thead><tr>'+cells(l).map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';i+=2;
+      while(i<ls.length&&/^\s*\|/.test(ls[i])){o+='<tr>'+cells(ls[i]).map(c=>`<td>${c}</td>`).join('')+'</tr>';i++}
+      o+='</tbody></table></div>';continue}
+    let m;
+    if(m=l.match(/^#{1,4}\s+(.*)/)){close();o+=`<h3>${inl(m[1])}</h3>`}
+    else if(m=l.match(/^\s*[-*]\s+(.*)/)){if(!ul){o+='<ul>';ul=true}o+=`<li>${inl(m[1])}</li>`}
+    else if(l.trim()===''){close()}
+    else{close();o+=/^\*?"?Esta análise é um apoio/.test(l.trim())?`<div class="fin">${inl(l.replace(/^\*|\*$/g,''))}</div>`:`<p>${inl(l)}</p>`}
+    i++}
+  close();return o}
+function draw(){
+  const m=$('main');m.innerHTML='';
+  if(!hist.length){m.innerHTML=`<div class="empty"><h2>Comece pelo Cartão CNPJ</h2><p>Envie a foto ou o PDF. Eu leio só o necessário, aponto o que está duvidoso e listo o que falta para qualquer cálculo.</p><div class="chips"><button data-a="clip">📎 Enviar Cartão CNPJ</button><button data-q="Quais dados preciso reunir para estimar o DAS do mês?">Quais dados preciso para estimar o DAS?</button><button data-q="Como saber se uma peça de moto está na substituição tributária em Sergipe?">Peça de moto tem ST em Sergipe?</button></div></div>`;
+    m.querySelectorAll('button').forEach(b=>b.onclick=()=>b.dataset.a?$('f').click():send(b.dataset.q));return}
+  for(const h of hist){const d=document.createElement('div');
+    if(h.role==='user'){d.className='msg me';d.textContent=(h.file?'📎 '+h.file+'\n':'')+h.text}
+    else{d.className='msg bot';d.innerHTML=md(h.text)}
+    m.appendChild(d)}
+  m.scrollTop=m.scrollHeight}
+function typing(on){const m=$('main'),e=$('ty');if(!on){e&&e.remove();return}
+  const d=document.createElement('div');d.id='ty';d.className='msg bot';d.innerHTML='<span class="dots"><i></i><i></i><i></i></span> consultando e analisando…';m.appendChild(d);m.scrollTop=m.scrollHeight}
+function b64(blob){return new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.onerror=j;x.readAsDataURL(blob)})}
+async function prep(f){
+  if(f.type==='application/pdf'){if(f.size>8e6)throw Error('PDF acima de 8 MB. Envie uma versão menor.');return{type:'document',source:{type:'base64',media_type:'application/pdf',data:await b64(f)}}}
+  const img=await createImageBitmap(f),s=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  return{type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(bl)}}}
+async function send(txt){
+  if(busy)return;const text=(txt??$('t').value).trim();if(!text&&!file)return;
+  const k=get('key');if(!k){$('dlg').showModal();return}
+  busy=true;$('send').disabled=true;
+  const turn={role:'user',text:text||'Analise este documento conforme o fluxo do Cartão CNPJ.',file:file?file.name:null};
+  let block=null;
+  try{if(file)block=await prep(file)}catch(e){alert(e.message);busy=false;$('send').disabled=false;return}
+  hist.push(turn);file=null;$('chip').style.display='none';$('t').value='';$('t').style.height='auto';draw();typing(true);
+  // arquivos vão só na mensagem atual; o histórico guarda texto
+  const msgs=hist.map((h,i)=>({role:h.role==='user'?'user':'assistant',content:(i===hist.length-1&&block)?[block,{type:'text',text:h.text}]:h.text}));
+  try{
+    const r=await fetch((get('url').replace(/\/$/,''))+'/api/chat',{method:'POST',headers:{'content-type':'application/json','x-app-token':k},body:JSON.stringify({messages:msgs})});
+    const j=await r.json();if(!r.ok)throw Error(j.error||('Erro '+r.status));
+    hist.push({role:'assistant',text:j.text})
+  }catch(e){hist.push({role:'assistant',text:'**Não consegui concluir.** '+e.message+'\n\nVerifique a conexão e as configurações (⚙) e tente de novo.'})}
+  typing(false);busy=false;$('send').disabled=false;set('hist',JSON.stringify(hist.slice(-30)));draw()}
+$('send').onclick=()=>send();
+$('t').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'});
+$('clip').onclick=()=>$('f').click();
+$('f').onchange=e=>{file=e.target.files[0]||null;e.target.value='';const c=$('chip');
+  if(file){c.innerHTML=`Anexo: <b>${esc(file.name)}</b><button type="button" id="rm">remover</button>`;c.style.display='block';$('rm').onclick=()=>{file=null;c.style.display='none'}}}
+$('new').onclick=()=>{if(!hist.length||confirm('Apagar esta conversa e começar uma nova análise?')){hist=[];set('hist','[]');draw()}};
+$('cfg').onclick=()=>{$('u').value=get('url');$('k').value=get('key');$('dlg').showModal()};
+$('x').onclick=()=>$('dlg').close();
+$('s').onclick=()=>{set('url',$('u').value.trim());set('key',$('k').value.trim());$('dlg').close()};
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+draw();
+</script>
+</body>
+</html>
