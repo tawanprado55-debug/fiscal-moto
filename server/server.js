@@ -1,40 +1,52 @@
-// Servidor do Fiscal Moto. Node 18+, sem dependências.
-// Guarda a chave da Anthropic, aplica o prompt do agente e serve o PWA.
+// Servidor do Fiscal Moto (Gemini, camada gratuita). Node 18+, sem dependências.
 const http = require('http'), fs = require('fs'), path = require('path');
 const PORT = process.env.PORT || 3000;
-const KEY = process.env.ANTHROPIC_API_KEY;
-const APP_TOKEN = process.env.APP_TOKEN;           // chave de acesso do app
-const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
+const KEY = process.env.GEMINI_API_KEY;
+const APP_TOKEN = process.env.APP_TOKEN;
+const MODEL = process.env.MODEL || 'gemini-2.5-flash';
 const PROMPT = fs.readFileSync(path.join(__dirname, 'prompt.md'), 'utf8');
 const PUB = path.join(__dirname, '..', 'public');
-if (!KEY || !APP_TOKEN) { console.error('Defina ANTHROPIC_API_KEY e APP_TOKEN.'); process.exit(1); }
+if (!KEY || !APP_TOKEN) { console.error('Defina GEMINI_API_KEY e APP_TOKEN.'); process.exit(1); }
 
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.png':'image/png',
   '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml' };
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type':'application/json' }); res.end(JSON.stringify(obj)); };
 
-// limite simples: 30 pedidos/hora por IP
 const hits = new Map();
 const limited = ip => { const n = Date.now(), a = (hits.get(ip) || []).filter(t => n - t < 36e5); a.push(n); hits.set(ip, a); return a.length > 30; };
 
+// Converte o formato de mensagens do front-end para o formato do Gemini
+function toGemini(messages) {
+  return messages.map(m => {
+    const parts = typeof m.content === 'string'
+      ? [{ text: m.content }]
+      : m.content.map(b => {
+          if (b.type === 'text') return { text: b.text };
+          if (b.type === 'image' || b.type === 'document')
+            return { inline_data: { mime_type: b.source.media_type, data: b.source.data } };
+          return { text: '' };
+        });
+    return { role: m.role === 'assistant' ? 'model' : 'user', parts };
+  });
+}
+
 async function ask(messages) {
   const hoje = new Date().toLocaleDateString('pt-BR', { timeZone:'America/Maceio', dateStyle:'full' });
-  let msgs = messages;
-  for (let i = 0; i < 4; i++) {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{ 'content-type':'application/json', 'x-api-key':KEY, 'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({ model:MODEL, max_tokens:4096,
-        system: PROMPT + `\n\nData de hoje: ${hoje}.`,
-        tools:[{ type:'web_search_20250305', name:'web_search', max_uses:6 }],
-        messages: msgs })
-    });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || 'Erro na API');
-    if (j.stop_reason === 'pause_turn') { msgs = [...msgs, { role:'assistant', content:j.content }]; continue; }
-    return j.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  }
-  throw new Error('A consulta demorou demais. Tente de novo.');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type':'application/json', 'x-goog-api-key': KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: PROMPT + `\n\nData de hoje: ${hoje}.` }] },
+      contents: toGemini(messages),
+      tools: [{ google_search: {} }],
+      generationConfig: { maxOutputTokens: 4096, temperature: 0.2 }
+    })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || 'Erro na API do Gemini');
+  const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  if (!text) throw new Error('O modelo não retornou texto. Tente de novo ou envie um arquivo mais legível.');
+  return text;
 }
 
 http.createServer(async (req, res) => {
